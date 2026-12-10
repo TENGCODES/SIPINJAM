@@ -28,20 +28,19 @@ export function CategoryCard({ name, availableLabel, icon, color = 'sage', onPre
         <Text style={styles.name}>{name}</Text>
         <Text style={styles.available}>{availableLabel}</Text>
       </View>
-      <Ionicons color={colors.muted} name="chevron-forward" size={17} />
+      <Ionicons color={colors.muted} name="chevron-forward" size={17} style={styles.chevron} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     backgroundColor: colors.card,
     borderColor: colors.outline,
     borderRadius: radius.card,
     borderWidth: 1,
-    flexDirection: 'row',
-    gap: spacing.md,
+    gap: spacing.sm,
     minHeight: 82,
     padding: spacing.md,
     ...shadows.soft,
@@ -50,6 +49,7 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
+  chevron: { position: 'absolute', right: spacing.md, top: spacing.md },
   iconCircle: {
     alignItems: 'center',
     borderRadius: 99,

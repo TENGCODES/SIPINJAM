@@ -4,7 +4,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 import { AuthProvider, useAuth } from '../../hooks/useAuth';
@@ -42,25 +42,20 @@ function RootNavigator() {
   const { session, profile, loading } = useAuth();
 
   if (loading) {
-    return <View style={{ backgroundColor: colors.background, flex: 1 }} />;
+    return <View style={{ backgroundColor: colors.background, flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.primary} /></View>;
   }
 
-  const isUser = Boolean(profile && userRoles.includes(profile.role));
-  const isStaff = Boolean(profile && staffRoles.includes(profile.role));
-  const isAdmin = profile?.role === 'admin';
+  const isUser = Boolean(session && profile && userRoles.includes(profile.role));
+  const isStaff = Boolean(session && profile && staffRoles.includes(profile.role));
+  const isAdmin = Boolean(session && profile?.role === 'admin');
   const hasProfileError = Boolean(session && !profile);
-
-  if (hasProfileError) {
-    return (
-      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerShown: false }}>
-        <Stack.Screen name="access-error" />
-      </Stack>
-    );
-  }
 
   return (
     <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerShown: false }}>
       <Stack.Screen name="index" />
+      <Stack.Protected guard={hasProfileError}>
+        <Stack.Screen name="access-error" />
+      </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
@@ -68,7 +63,7 @@ function RootNavigator() {
         <Stack.Screen name="(user)" />
       </Stack.Protected>
       <Stack.Protected guard={isStaff}>
-        <Stack.Screen name="(staff)" />
+        <Stack.Screen name="petugas" />
       </Stack.Protected>
       <Stack.Protected guard={isAdmin}>
         <Stack.Screen name="(admin)" />

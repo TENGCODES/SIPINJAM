@@ -5,16 +5,20 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components';
 import { useAuth } from '../../hooks/useAuth';
 import { colors, spacing, typography } from '../../constants/theme';
+import { readableError } from '../../lib/format';
 
 export default function AccessErrorScreen() {
-  const { signOut } = useAuth();
+  const { signOut, refreshProfile } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSignOut = async () => {
     setBusy(true);
     try {
       await signOut();
       router.replace('/(auth)/login');
+    } catch (cause) {
+      setError(readableError(cause));
     } finally {
       setBusy(false);
     }
@@ -24,6 +28,8 @@ export default function AccessErrorScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Profil akun belum tersedia</Text>
       <Text style={styles.description}>Akun berhasil dikenali, tetapi profil atau perannya belum diatur. Hubungi admin kampus untuk mendapatkan akses.</Text>
+      <Button label="Muat ulang profil" disabled={busy} onPress={() => void refreshProfile()} variant="secondary" />
+      {error && <Text style={styles.description}>{error}</Text>}
       <Button label="Keluar dari akun" loading={busy} onPress={handleSignOut} />
     </View>
   );

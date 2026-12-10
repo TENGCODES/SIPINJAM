@@ -1,9 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Input } from '../../../components';
@@ -16,6 +15,7 @@ export default function LoginScreen() {
   const { width } = useWindowDimensions();
   const { signIn, configured } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const isWide = width >= 800;
@@ -29,8 +29,7 @@ export default function LoginScreen() {
     setSubmitError(null);
 
     try {
-      const profile = await signIn(values.email, values.password);
-      router.replace(profile.role === 'mahasiswa' || profile.role === 'dosen' ? '/(user)' : '/(staff)');
+      await signIn(values.email, values.password);
     } catch (error) {
       setSubmitError(getAuthErrorMessage(error));
     } finally {
@@ -127,10 +126,12 @@ export default function LoginScreen() {
                     <Ionicons color={colors.primary} name="checkmark-circle-outline" size={17} />
                     <Text style={styles.mutedText}>Sesi masuk tersimpan otomatis</Text>
                   </View>
-                  <Pressable onPress={() => Alert.alert('Lupa kata sandi?', 'Hubungi pengelola akun kampus untuk bantuan mengatur ulang kata sandi.')}>
+                  <Pressable onPress={() => setShowHelp((visible) => !visible)}>
                     <Text style={styles.linkText}>Lupa kata sandi?</Text>
                   </Pressable>
                 </View>
+
+                {showHelp && <View style={styles.roleNotice}><Text style={styles.roleNoticeText}>Hubungi pengelola akun kampus untuk bantuan mengatur ulang kata sandi.</Text></View>}
 
                 {!configured && (
                   <View style={styles.errorNotice}>

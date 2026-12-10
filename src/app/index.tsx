@@ -11,7 +11,7 @@ export default function Index() {
   if (!session) return <Redirect href="/(auth)/login" />;
   if (!profile) return <Redirect href="/access-error" />;
   if (profile.role === 'mahasiswa' || profile.role === 'dosen') return <Redirect href="/(user)" />;
-  if (profile.role === 'petugas' || profile.role === 'admin') return <Redirect href="/(staff)" />;
+  if (profile.role === 'petugas' || profile.role === 'admin') return <Redirect href="/petugas" />;
 
   return <Redirect href="/access-error" />;
 }

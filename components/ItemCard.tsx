@@ -12,6 +12,7 @@ type ItemCardProps = {
   location: string;
   availableStock: number;
   totalStock: number;
+  condition?: 'baik' | 'cukup' | 'rusak';
   imageUri?: string;
   status?: { label: string; tone: StatusTone };
   icon?: ComponentProps<typeof Ionicons>['name'];
@@ -19,10 +20,10 @@ type ItemCardProps = {
   onBorrowPress?: () => void;
 };
 
-export function ItemCard({ name, code, location, availableStock, totalStock, imageUri, status, icon = 'cube-outline', onPress, onBorrowPress }: ItemCardProps) {
+export function ItemCard({ name, code, location, availableStock, totalStock, condition, imageUri, status, icon = 'cube-outline', onPress, onBorrowPress }: ItemCardProps) {
   const availability = status ?? {
-    label: availableStock > 0 ? `Tersedia • ${availableStock}/${totalStock} unit` : 'Sedang dipinjam',
-    tone: availableStock > 0 ? 'available' as const : 'borrowed' as const,
+    label: condition === 'rusak' ? 'Dalam perbaikan' : availableStock > 0 ? `${availableStock}/${totalStock} tersedia` : 'Stok habis',
+    tone: condition === 'rusak' ? 'rejected' as const : availableStock > 0 ? 'available' as const : 'borrowed' as const,
   };
 
   return (
@@ -41,9 +42,10 @@ export function ItemCard({ name, code, location, availableStock, totalStock, ima
         <Pressable onPress={onPress}>
           <Text numberOfLines={2} style={styles.name}>{name}</Text>
           <Text numberOfLines={1} style={styles.meta}>{code} • {location}</Text>
+          {condition && <Text style={styles.meta}>Kondisi: {condition}</Text>}
         </Pressable>
-        <Pressable disabled={availableStock === 0} onPress={onBorrowPress} style={({ pressed }) => [styles.borrowButton, availableStock === 0 && styles.disabled, pressed && styles.pressedButton]}>
-          <Text style={styles.borrowLabel}>{availableStock > 0 ? 'Pinjam' : 'Tidak tersedia'}</Text>
+        <Pressable disabled={availableStock === 0 || condition === 'rusak'} onPress={onBorrowPress} style={({ pressed }) => [styles.borrowButton, (availableStock === 0 || condition === 'rusak') && styles.disabled, pressed && styles.pressedButton]}>
+          <Text style={styles.borrowLabel}>{availableStock > 0 && condition !== 'rusak' ? 'Pinjam' : 'Tidak tersedia'}</Text>
         </Pressable>
       </View>
     </View>

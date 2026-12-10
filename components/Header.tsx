@@ -18,7 +18,7 @@ export function Header({ title, subtitle, showBack = false, showNotification = f
     <View style={styles.container}>
       <View style={styles.leftGroup}>
         {showBack && (
-          <Pressable accessibilityLabel="Kembali" onPress={() => router.back()} style={styles.iconButton}>
+          <Pressable accessibilityLabel="Kembali" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.iconButton}>
             <Ionicons color={colors.text} name="arrow-back" size={21} />
           </Pressable>
         )}
@@ -69,6 +69,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   copy: {
+    flexShrink: 1,
     gap: 2,
   },
   iconButton: {
@@ -83,6 +84,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.sm,
+    flex: 1,
   },
   notificationDot: {
     backgroundColor: colors.accent,

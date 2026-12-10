@@ -35,56 +35,67 @@ async function fetchProfile(userId: string) {
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isSupabaseConfigured);
   const [profileError, setProfileError] = useState<string | null>(null);
   const requestSequence = useRef(0);
+  const currentSession = useRef<Session | null>(null);
+  const currentProfile = useRef<Profile | null>(null);
+
+  const resolveSession = useCallback(async (nextSession: Session | null) => {
+    const requestId = ++requestSequence.current;
+    currentSession.current = nextSession;
+    setSession(nextSession);
+    setProfileError(null);
+    if (!nextSession) {
+      currentProfile.current = null;
+      setProfile(null);
+      setLoading(false);
+      return null;
+    }
+    if (currentProfile.current?.id !== nextSession.user.id) {
+      currentProfile.current = null;
+      setProfile(null);
+      setLoading(true);
+    }
+    try {
+      const nextProfile = await fetchProfile(nextSession.user.id);
+      if (requestSequence.current === requestId) {
+        currentProfile.current = nextProfile;
+        setProfile(nextProfile);
+      }
+      return nextProfile;
+    } catch (error) {
+      if (requestSequence.current === requestId) {
+        currentProfile.current = null;
+        setProfile(null);
+        setProfileError(error instanceof Error ? error.message : 'PROFILE_LOAD_FAILED');
+      }
+      return null;
+    } finally {
+      if (requestSequence.current === requestId) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
+    if (!supabase) return;
 
     let mounted = true;
-    let sequence = 0;
-
-    const resolveSession = async (nextSession: Session | null) => {
-      const requestId = ++sequence;
-      requestSequence.current = requestId;
-      setSession(nextSession);
-      setProfileError(null);
-
-      if (!nextSession) {
-        setProfile(null);
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      try {
-        const nextProfile = await fetchProfile(nextSession.user.id);
-        if (mounted && requestSequence.current === requestId) setProfile(nextProfile);
-      } catch (error) {
-        if (mounted && requestSequence.current === requestId) {
-          setProfile(null);
-          setProfileError(error instanceof Error ? error.message : 'PROFILE_LOAD_FAILED');
-        }
-      } finally {
-        if (mounted && requestSequence.current === requestId) setLoading(false);
-      }
-    };
+    let authEventReceived = false;
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      authEventReceived = true;
+      const eventId = ++requestSequence.current;
       setTimeout(() => {
-        if (mounted) void resolveSession(nextSession);
+        if (mounted && requestSequence.current === eventId) void resolveSession(nextSession);
       }, 0);
     });
 
     void supabase.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return;
+      if (!mounted || authEventReceived) return;
       if (error) {
         setProfileError(error.message);
         setSession(null);
+        setProfile(null);
         setLoading(false);
         return;
       }
@@ -96,7 +107,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       requestSequence.current += 1;
       authListener.subscription.unsubscribe();
     };
-  }, []);
+  }, [resolveSession]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!supabase) throw new Error('Supabase belum dikonfigurasi');
@@ -105,30 +116,26 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (error) throw error;
     if (!data.user) throw new Error('PROFILE_NOT_FOUND');
 
-    const signedInProfile = await fetchProfile(data.user.id);
-    setSession(data.session);
-    setProfile(signedInProfile);
-    setProfileError(null);
+    const signedInProfile = await resolveSession(data.session);
+    if (!signedInProfile) throw new Error('PROFILE_NOT_FOUND');
     return signedInProfile;
-  }, []);
+  }, [resolveSession]);
 
   const signOut = useCallback(async () => {
     if (!supabase) {
-      setSession(null);
-      setProfile(null);
+      await resolveSession(null);
       return;
     }
 
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
-    setSession(null);
-    setProfile(null);
-  }, []);
+    await resolveSession(null);
+  }, [resolveSession]);
 
   const refreshProfile = useCallback(async () => {
-    if (!session) return;
-    setProfile(await fetchProfile(session.user.id));
-  }, [session]);
+    if (!currentSession.current) return;
+    await resolveSession(currentSession.current);
+  }, [resolveSession]);
 
   const value = useMemo<AuthContextValue>(() => ({
     session,

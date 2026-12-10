@@ -36,6 +36,7 @@ export function StatusBadge({ label, tone, icon }: StatusBadgeProps) {
 
 const styles = StyleSheet.create({
   container: {
+    maxWidth: '100%',
     alignItems: 'center',
     alignSelf: 'flex-start',
     borderRadius: radius.pill,
@@ -51,5 +52,6 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.labelSmall,
+    flexShrink: 1,
   },
 });
