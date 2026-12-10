@@ -7,7 +7,9 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
+import { AuthProvider, useAuth } from '../../hooks/useAuth';
 import { colors } from '../../constants/theme';
+import { staffRoles, userRoles } from '../../types/auth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -29,12 +31,49 @@ export default function RootLayout() {
   if (!loaded && !error) return <View style={{ backgroundColor: colors.background, flex: 1 }} />;
 
   return (
-    <>
+    <AuthProvider>
       <StatusBar style="dark" />
+      <RootNavigator />
+    </AuthProvider>
+  );
+}
+
+function RootNavigator() {
+  const { session, profile, loading } = useAuth();
+
+  if (loading) {
+    return <View style={{ backgroundColor: colors.background, flex: 1 }} />;
+  }
+
+  const isUser = Boolean(profile && userRoles.includes(profile.role));
+  const isStaff = Boolean(profile && staffRoles.includes(profile.role));
+  const isAdmin = profile?.role === 'admin';
+  const hasProfileError = Boolean(session && !profile);
+
+  if (hasProfileError) {
+    return (
       <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerShown: false }}>
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="+not-found" />
+        <Stack.Screen name="access-error" />
       </Stack>
-    </>
+    );
+  }
+
+  return (
+    <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Protected guard={!session}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={isUser}>
+        <Stack.Screen name="(user)" />
+      </Stack.Protected>
+      <Stack.Protected guard={isStaff}>
+        <Stack.Screen name="(staff)" />
+      </Stack.Protected>
+      <Stack.Protected guard={isAdmin}>
+        <Stack.Screen name="(admin)" />
+      </Stack.Protected>
+      <Stack.Screen name="+not-found" />
+    </Stack>
   );
 }

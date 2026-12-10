@@ -1,22 +1,42 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { Controller, useForm } from 'react-hook-form';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Input } from '../../../components';
 import { colors, layout, radius, spacing, shadows, typography } from '../../../constants/theme';
-
-const roles = ['Mahasiswa', 'Dosen', 'Petugas', 'Admin'];
+import { useAuth } from '../../../hooks/useAuth';
+import { getAuthErrorMessage } from '../../../lib/auth-errors';
+import { loginSchema, type LoginValues } from '../../../lib/validators/login';
 
 export default function LoginScreen() {
   const { width } = useWindowDimensions();
-  const [selectedRole, setSelectedRole] = useState('Mahasiswa');
+  const { signIn, configured } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const isWide = width >= 800;
+  const { control, handleSubmit, formState: { errors } } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
 
-  const handleSubmit = () => {
-    Alert.alert('Supabase belum terhubung', 'Form masuk siap digunakan setelah konfigurasi Supabase pada langkah berikutnya.');
-  };
+  const onSubmit = handleSubmit(async (values) => {
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const profile = await signIn(values.email, values.password);
+      router.replace(profile.role === 'mahasiswa' || profile.role === 'dosen' ? '/(user)' : '/(staff)');
+    } catch (error) {
+      setSubmitError(getAuthErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  });
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -52,23 +72,51 @@ export default function LoginScreen() {
               </View>
 
               <View style={styles.form}>
-                <View style={styles.roleField}>
-                  <Text style={styles.fieldLabel}>Masuk sebagai</Text>
-                  <View style={styles.roleGrid}>
-                    {roles.map((role) => {
-                      const active = role === selectedRole;
-                      return (
-                        <Pressable key={role} onPress={() => setSelectedRole(role)} style={[styles.roleButton, active && styles.activeRoleButton]}>
-                          <Text style={[styles.roleLabel, active && styles.activeRoleLabel]}>{role}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                <View style={styles.roleNotice}>
+                  <Ionicons color={colors.primary} name="shield-checkmark-outline" size={19} />
+                  <Text style={styles.roleNoticeText}>Akses mahasiswa, dosen, petugas, atau admin mengikuti peran akun Anda.</Text>
                 </View>
 
-                <Input autoCapitalize="none" icon="person-outline" keyboardType="email-address" label="Email atau NIM" placeholder="240705116@student.ar-raniry.ac.id" />
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onBlur, onChange, value } }) => (
+                    <Input
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      error={errors.email?.message}
+                      icon="person-outline"
+                      keyboardType="email-address"
+                      label="Email kampus"
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      placeholder="nama@ar-raniry.ac.id"
+                      textContentType="emailAddress"
+                      value={value}
+                    />
+                  )}
+                />
+
                 <View>
-                  <Input autoCapitalize="none" icon="lock-closed-outline" label="Kata sandi" placeholder="Masukkan kata sandi" secureTextEntry={!showPassword} />
+                  <Controller
+                    control={control}
+                    name="password"
+                    render={({ field: { onBlur, onChange, value } }) => (
+                      <Input
+                        autoCapitalize="none"
+                        autoComplete="password"
+                        error={errors.password?.message}
+                        icon="lock-closed-outline"
+                        label="Kata sandi"
+                        onBlur={onBlur}
+                        onChangeText={onChange}
+                        placeholder="Masukkan kata sandi"
+                        secureTextEntry={!showPassword}
+                        textContentType="password"
+                        value={value}
+                      />
+                    )}
+                  />
                   <Pressable accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'} onPress={() => setShowPassword((current) => !current)} style={styles.passwordToggle}>
                     <Ionicons color={colors.muted} name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={19} />
                   </Pressable>
@@ -76,15 +124,28 @@ export default function LoginScreen() {
 
                 <View style={styles.formOptions}>
                   <View style={styles.rememberRow}>
-                    <View style={styles.checkbox} />
-                    <Text style={styles.mutedText}>Ingat saya</Text>
+                    <Ionicons color={colors.primary} name="checkmark-circle-outline" size={17} />
+                    <Text style={styles.mutedText}>Sesi masuk tersimpan otomatis</Text>
                   </View>
-                  <Pressable onPress={() => Alert.alert('Lupa kata sandi', 'Fitur pemulihan akun akan tersedia setelah Supabase terhubung.')}>
+                  <Pressable onPress={() => Alert.alert('Lupa kata sandi?', 'Hubungi pengelola akun kampus untuk bantuan mengatur ulang kata sandi.')}>
                     <Text style={styles.linkText}>Lupa kata sandi?</Text>
                   </Pressable>
                 </View>
 
-                <Button fullWidth label="Masuk" onPress={handleSubmit} size="large" variant="accent" />
+                {!configured && (
+                  <View style={styles.errorNotice}>
+                    <Ionicons color={colors.status.rejected} name="information-circle-outline" size={19} />
+                    <Text style={styles.errorNoticeText}>Aplikasi belum terhubung ke layanan akun.</Text>
+                  </View>
+                )}
+                {submitError && (
+                  <View accessibilityRole="alert" style={styles.errorNotice}>
+                    <Ionicons color={colors.status.rejected} name="alert-circle-outline" size={19} />
+                    <Text style={styles.errorNoticeText}>{submitError}</Text>
+                  </View>
+                )}
+
+                <Button disabled={!configured} fullWidth label="Masuk" loading={submitting} onPress={onSubmit} size="large" variant="accent" />
               </View>
             </View>
           </View>
@@ -95,13 +156,6 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  activeRoleButton: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  activeRoleLabel: {
-    color: colors.white,
-  },
   brandCopy: {
     alignItems: 'center',
     flex: 1,
@@ -139,16 +193,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
-  checkbox: {
-    borderColor: colors.outline,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    height: 18,
-    width: 18,
+  errorNotice: {
+    alignItems: 'center',
+    backgroundColor: colors.status.rejectedBackground,
+    borderRadius: radius.md,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    padding: spacing.md,
   },
-  fieldLabel: {
-    ...typography.labelSmall,
-    color: colors.text,
+  errorNoticeText: {
+    ...typography.bodySmall,
+    color: colors.status.rejected,
+    flex: 1,
   },
   flex: {
     flex: 1,
@@ -166,6 +222,8 @@ const styles = StyleSheet.create({
   formOptions: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
     justifyContent: 'space-between',
   },
   formPanel: {
@@ -244,29 +302,20 @@ const styles = StyleSheet.create({
   rememberRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  roleButton: {
-    alignItems: 'center',
-    backgroundColor: colors.background,
-    borderColor: colors.outline,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    flex: 1,
-    minHeight: 38,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  roleField: {
-    gap: spacing.sm,
-  },
-  roleGrid: {
-    flexDirection: 'row',
     gap: spacing.xs,
   },
-  roleLabel: {
-    ...typography.labelSmall,
-    color: colors.text,
+  roleNotice: {
+    alignItems: 'center',
+    backgroundColor: colors.pastel.sage,
+    borderRadius: radius.md,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  roleNoticeText: {
+    ...typography.bodySmall,
+    color: colors.primary,
+    flex: 1,
   },
   safeArea: {
     backgroundColor: colors.background,
