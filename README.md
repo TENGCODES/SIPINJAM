@@ -2,6 +2,11 @@
 
 Sistem peminjaman inventaris kampus untuk mahasiswa, dosen, petugas, dan admin UIN Ar-Raniry. Satu aplikasi Expo berjalan di Android, iOS, dan web dengan Supabase sebagai layanan akun, database, dan penyimpanan foto.
 
+- Aplikasi web: **https://sipinjam-rho.vercel.app**
+- Repositori: **https://github.com/TENGCODES/SIPINJAM** (privat)
+
+Deployment web sudah tersedia. Untuk mengaktifkan alur pengajuan pada proyek Supabase yang sudah ada, terapkan migration tambahan pada bagian pembaruan di bawah dan buat akun Auth. Fungsi `get_item_availability` belum ditemukan pada hosted Supabase saat pemeriksaan terakhir, 11 Desember 2026.
+
 ## Mulai dalam sekitar 10 menit
 
 Prasyarat: Node.js 24, npm, dan proyek Supabase. Pengujian database lokal memerlukan Python 3 dan Docker.
@@ -98,7 +103,7 @@ npm run test:database     # Pengujian PostgreSQL lokal sementara melalui Docker
 
 Pengujian database membuat container `postgres:16` tanpa port terbuka ke host dan menghapusnya setelah selesai. Pengujian mencakup RLS, perlindungan peran, siklus stok, validasi tanggal, kapasitas per hari, dan transaksi bersamaan. Layanan Auth/Storage disimulasikan dengan skema minimal; pengujian ini tidak menggantikan verifikasi layanan Supabase hosted.
 
-Verifikasi pengembangan 11 Desember 2026: 39 pemeriksaan database lokal, 26 pemeriksaan Chromium dengan respons API simulasi untuk empat peran, TypeScript, lint, ekspor web, dan 20 pemeriksaan Expo Doctor berhasil. Lebar browser yang dicoba: 360, 390, 430, dan 1440 piksel. Pemeriksaan browser mencakup kalender, pengajuan, refresh rute detail, pembatasan akses, logout, siklus petugas, serta unggah foto melalui API simulasi. Login ke Supabase hosted, unggah foto ke bucket hosted, dan uji pada perangkat Expo Go masih memerlukan verifikasi tersendiri.
+Verifikasi pengembangan 11 Desember 2026: 39 pemeriksaan database lokal, 26 pemeriksaan Chromium dengan respons API simulasi untuk empat peran, TypeScript, lint, ekspor web/Android/iOS, dan 20 pemeriksaan Expo Doctor berhasil. Lebar browser yang dicoba: 360, 390, 430, dan 1440 piksel. Pemeriksaan browser mencakup kalender, pengajuan, refresh rute detail, pembatasan akses, logout, siklus petugas, serta unggah foto melalui API simulasi. Login ke Supabase hosted, unggah foto ke bucket hosted, dan uji pada perangkat Expo Go masih memerlukan verifikasi tersendiri.
 
 ## Deployment Vercel
 
@@ -117,6 +122,8 @@ npx vercel env add EXPO_PUBLIC_SUPABASE_URL --environment production,preview,dev
 npx vercel env add EXPO_PUBLIC_SUPABASE_ANON_KEY --environment production,preview,development
 npx vercel --prod
 ```
+
+Untuk deployment yang tersedia, gunakan `https://sipinjam-rho.vercel.app` sebagai Site URL dan `https://sipinjam-rho.vercel.app/**` sebagai redirect produksi. Pengaturan URL tersebut masih perlu diterapkan oleh pengelola proyek Supabase. Domain produksi telah diperiksa: halaman login dimuat, tautan langsung menerima HTTP 200, dan pengunjung tanpa sesi diarahkan ke login.
 
 ## Pemeriksaan penerimaan
 
