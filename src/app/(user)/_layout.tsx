@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, layout, spacing, typography } from '../../../constants/theme';
 
@@ -17,6 +18,7 @@ const tabs: { name: string; title: string; icon: IconName; activeIcon: IconName 
 
 export default function UserLayout() {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isWide = width > layout.userMaxWidth;
 
   return (
@@ -30,7 +32,7 @@ export default function UserLayout() {
             tabBarInactiveTintColor: colors.muted,
             tabBarHideOnKeyboard: true,
             tabBarLabelStyle: styles.tabLabel,
-            tabBarStyle: [styles.tabBar, isWide && styles.wideTabBar],
+            tabBarStyle: [styles.tabBar, { height: 66 + insets.bottom, paddingBottom: Math.max(insets.bottom, spacing.xs) }, isWide && styles.wideTabBar],
             tabBarIcon: ({ color, focused, size }) => (
               <Ionicons color={typeof color === 'string' ? color : colors.muted} name={focused ? tab?.activeIcon ?? 'ellipse' : tab?.icon ?? 'ellipse-outline'} size={size} />
             ),

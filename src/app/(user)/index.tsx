@@ -11,7 +11,7 @@ import { supabase } from '../../../lib/supabase';
 import type { Profile } from '../../../types/auth';
 import { dateKey } from '../../../lib/format';
 
-type Category = { id: string; name: string; icon: string };
+type Category = { id: string; name: string; icon: string; color: string };
 type InventoryItem = {
   id: string;
   code: string;
@@ -77,7 +77,7 @@ export default function UserHomeScreen() {
       setLoadError(null);
 
       const [categoryResult, itemResult, loanResult] = await Promise.all([
-        supabase.from('categories').select('id, name, icon').order('name'),
+        supabase.from('categories').select('id, name, icon, color').order('name'),
         supabase
           .from('items')
           .select('id, code, name, location, available_stock, total_stock, image_url, condition')
@@ -170,6 +170,7 @@ export default function UserHomeScreen() {
               {categories.slice(0, 4).map((category, index) => (
                 <View key={category.id} style={styles.categoryCell}>
                   <CategoryCard
+                    backgroundColor={category.color}
                     availableLabel="Lihat barang"
                     color={categoryColors[index % categoryColors.length]}
                     icon={(category.icon || categoryIconNames[index % categoryIconNames.length]) as never}

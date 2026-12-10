@@ -42,7 +42,7 @@ export function DatePicker({ label, value, onChange, placeholder = 'Pilih tangga
   return (
     <View style={styles.field}>
       {label && <Text style={styles.label}>{label}</Text>}
-      <Pressable onPress={() => setVisible(true)} style={styles.trigger}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label ?? 'Tanggal'}: ${value ? formatDate(value) : placeholder}`} onPress={() => { setMonth(value ?? minimumDate ?? new Date()); setVisible(true); }} style={styles.trigger}>
         <Ionicons color={colors.muted} name="calendar-outline" size={19} />
         <Text style={[styles.value, !value && styles.placeholder]}>{value ? formatDate(value) : placeholder}</Text>
         <Ionicons color={colors.muted} name="chevron-down" size={17} />

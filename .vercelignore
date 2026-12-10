@@ -1,0 +1,14 @@
+.git
+.env
+.env*.local
+.vercel
+.expo
+node_modules
+dist
+design
+__pycache__
+*.tsbuildinfo
+*.pem
+*.key
+*.p8
+*.p12

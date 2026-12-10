@@ -9,6 +9,7 @@ type CategoryCardProps = {
   availableLabel: string;
   icon: ComponentProps<typeof Ionicons>['name'];
   color?: 'sage' | 'peach' | 'yellow';
+  backgroundColor?: string;
   onPress?: () => void;
 };
 
@@ -18,10 +19,10 @@ const iconBackgrounds = {
   yellow: colors.pastel.lightYellow,
 } as const;
 
-export function CategoryCard({ name, availableLabel, icon, color = 'sage', onPress }: CategoryCardProps) {
+export function CategoryCard({ name, availableLabel, icon, color = 'sage', backgroundColor, onPress }: CategoryCardProps) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.container, pressed && styles.pressed]}>
-      <View style={[styles.iconCircle, { backgroundColor: iconBackgrounds[color] }]}>
+      <View style={[styles.iconCircle, { backgroundColor: backgroundColor ?? iconBackgrounds[color] }]}>
         <Ionicons color={colors.primary} name={icon} size={25} />
       </View>
       <View style={styles.copy}>

@@ -40,9 +40,11 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint",
+    "lint": "expo lint --no-cache",
     "typecheck": "tsc --noEmit",
-    "web:export": "expo export -p web"
+    "web:export": "expo export -p web",
+    "web:preview": "node scripts/preview-web.mjs",
+    "test:database": "python3 scripts/test-database.py"
   },
   "private": true
 }

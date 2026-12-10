@@ -5,6 +5,7 @@ node_modules/
 
 # Expo
 .expo/
+.vercel/
 dist/
 web-build/
 expo-env.d.ts
@@ -36,6 +37,7 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+__pycache__/
 
 # generated native folders
 /ios
