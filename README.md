@@ -5,7 +5,7 @@ Sistem peminjaman inventaris kampus untuk mahasiswa, dosen, petugas, dan admin U
 - Aplikasi web: **https://sipinjam-rho.vercel.app**
 - Repositori: **https://github.com/TENGCODES/SIPINJAM** (privat)
 
-Deployment web sudah tersedia. Pendaftaran mandiri memerlukan izin pendaftaran Email dan URL callback `https://sipinjam-rho.vercel.app/konfirmasi` di Supabase Authentication. Pengajuan peminjaman juga memerlukan migration keamanan stok yang dijelaskan di bawah. Pengaturan hosted tersebut masih perlu diterapkan oleh pengelola Supabase.
+Deployment web sudah tersedia. Pendaftaran mandiri memerlukan izin pendaftaran Email, URL callback `https://sipinjam-rho.vercel.app/konfirmasi`, dan layanan SMTP yang dapat mengirim konfirmasi ke alamat pengguna di Supabase Authentication. Pengajuan peminjaman juga memerlukan migration keamanan stok yang dijelaskan di bawah. Pengaturan hosted tersebut masih perlu diterapkan oleh pengelola Supabase.
 
 ## Mulai dalam sekitar 10 menit
 
@@ -47,7 +47,38 @@ Untuk mengaktifkan pendaftaran dan tautan verifikasi email:
 2. Di **Authentication → URL Configuration**, atur **Site URL** ke `https://sipinjam-rho.vercel.app`.
 3. Tambahkan `https://sipinjam-rho.vercel.app/konfirmasi` ke **Redirect URLs**. Untuk pengembangan, tambahkan `http://localhost:8081/konfirmasi` dan `http://localhost:8085/konfirmasi` bila digunakan. Jika menguji deployment preview, tambahkan URL `/konfirmasi` dari domain preview proyek tersebut secara spesifik.
 4. Template **Confirm signup** bawaan dengan tautan `{{ .ConfirmationURL }}` dapat dipakai. Aplikasi menerima token sesi pada fragmen URL dari alur bawaan Supabase, serta callback `code` atau `token_hash` untuk konfigurasi yang memakainya. Konfirmasi dari aplikasi native dibuka di website; setelah itu pengguna dapat masuk di aplikasi dengan email dan kata sandi yang sama.
-5. Terapkan migration keamanan stok di atas bila belum diterapkan. Form pengajuan juga memerlukan fungsi `get_item_availability` dari migration tersebut. Pendaftaran sendiri tidak memerlukan migration baru jika migration awal dan perlindungan peran sudah diterapkan.
+5. Atur layanan pengirim di **Authentication → Emails → SMTP Settings** melalui [halaman SMTP proyek](https://supabase.com/dashboard/project/dcxrrnueedpcenhtpqbb/auth/smtp). Aktifkan **Custom SMTP** dan isi alamat pengirim terverifikasi, nama pengirim `SIPINJAM`, host, port, username, dan password SMTP dari penyedia email seperti Brevo atau Resend. Ikuti proses verifikasi pengirim/domain yang diwajibkan penyedia. Simpan kredensial di pengaturan Supabase ini; kredensial SMTP tidak digunakan dalam `.env.local`, Vercel, atau aplikasi klien.
+6. Periksa **Authentication → Rate Limits → Email sending** setelah SMTP tersimpan. Saat diaktifkan melalui dashboard, batas awal custom SMTP adalah 30 email/jam; sesuaikan dengan kapasitas penyedia dan kebutuhan pengguna. Uji satu pendaftaran memakai email aktif milik penguji, buka email konfirmasi, lalu pastikan beranda terbuka. Lihat [dokumentasi SMTP](https://supabase.com/docs/guides/auth/auth-smtp) dan [batas Auth](https://supabase.com/docs/guides/auth/rate-limits).
+7. Terapkan migration keamanan stok di atas bila belum diterapkan. Form pengajuan juga memerlukan fungsi `get_item_availability` dari migration tersebut. Pendaftaran sendiri tidak memerlukan migration baru jika migration awal dan perlindungan peran sudah diterapkan.
+
+### Jika pendaftaran gagal karena email
+
+- `over_email_send_rate_limit`: batas pengiriman email layanan tercapai. Pengirim bawaan Supabase dibatasi **2 email per jam untuk seluruh proyek**, pada setiap paket. Waktu pulih bergantung pada pemakaian dan batas yang dikonfigurasi; jangan berulang kali menekan Daftar. Custom SMTP diperlukan untuk pengiriman ke pengguna umum.
+- `email_address_not_authorized`: pengirim bawaan hanya melayani email anggota tim organisasi Supabase. Menunggu kuota pulih tidak mengizinkan pengiriman ke teman/pengguna di luar tim; atur custom SMTP. Pengguna aplikasi tidak perlu dijadikan anggota tim Supabase.
+- `over_request_rate_limit`: jumlah permintaan dari koneksi/IP terlalu banyak. Tunggu beberapa menit sebelum mencoba lagi; ini berbeda dari kuota pengiriman email.
+- Kegagalan pengiriman setelah custom SMTP dipasang: periksa host, port, kredensial SMTP, status verifikasi pengirim/domain, kuota penyedia, serta log Auth Supabase. Konfirmasi email tetap aktif selama penyiapan layanan.
+
+Status Auth publik terakhir yang diperiksa: pendaftaran Email aktif dan konfirmasi email wajib. Endpoint publik tidak menampilkan konfigurasi SMTP atau sisa kuotanya. Pengiriman email sungguhan masih memerlukan verifikasi oleh pengelola setelah SMTP tersimpan; pengujian browser memakai respons Auth simulasi.
+
+### Menyiapkan Brevo untuk konfirmasi email
+
+1. Buat akun di [Brevo](https://onboarding.brevo.com/account/register), konfirmasi email akun, dan selesaikan aktivasi layanan transactional jika diminta.
+2. Di [Senders](https://app.brevo.com/senders), pilih **Add a sender**. Isi nama `SIPINJAM` dan alamat email pengirim yang Anda kelola. Selesaikan verifikasi pengirim menggunakan kode email, atau autentikasi domain sesuai petunjuk Brevo.
+3. Buka [SMTP & API → SMTP](https://app.brevo.com/settings/keys/smtp), catat **SMTP login**, lalu pilih **Generate a new SMTP key**. Beri nama `SIPINJAM` dan simpan key yang ditampilkan.
+4. Buka [SMTP Supabase](https://supabase.com/dashboard/project/dcxrrnueedpcenhtpqbb/auth/smtp), aktifkan **Custom SMTP**, lalu isi:
+
+   | Kolom Supabase | Nilai |
+   | --- | --- |
+   | Sender email | Alamat pengirim yang sudah diverifikasi di Brevo |
+   | Sender name | `SIPINJAM` |
+   | Host | `smtp-relay.brevo.com` |
+   | Port | `587` |
+   | Username | **SMTP login** dari halaman Brevo |
+   | Password | **SMTP key** yang baru dibuat |
+
+5. Simpan pengaturan, periksa [Rate Limits](https://supabase.com/dashboard/project/dcxrrnueedpcenhtpqbb/auth/rate-limits), lalu uji satu pendaftaran di website menggunakan email aktif milik penguji. Pengiriman dapat dilihat di [log transactional Brevo](https://app-smtp.brevo.com/log). Pastikan email diterima dan tautan konfirmasi membuka beranda SIPINJAM.
+
+Password pada kolom SMTP adalah SMTP key dari Brevo, berbeda dari password email, password akun Brevo, dan API key Brevo. Masukkan langsung di Supabase. Template konfirmasi tetap dikelola oleh Supabase; integrasi ini memakai Brevo sebagai pengirim email.
 
 ## Akun dan peran
 

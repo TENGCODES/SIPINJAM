@@ -14,15 +14,30 @@ export function getAuthErrorMessage(error: unknown) {
 
 export function getSignUpErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message.toLowerCase() : '';
+  const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : '';
 
-  if (message.includes('already registered') || message.includes('user already exists')) {
+  if (code === 'user_already_exists' || code === 'email_exists' || message.includes('already registered') || message.includes('user already exists')) {
     return 'Jika email tersebut dapat didaftarkan, instruksi selanjutnya akan dikirim ke email Anda.';
   }
-  if (message.includes('password should be') || message.includes('password is')) {
+  if (code === 'weak_password' || message.includes('password should be') || message.includes('password is')) {
     return 'Kata sandi belum memenuhi aturan keamanan. Gunakan minimal 8 karakter.';
   }
-  if (message.includes('email rate limit') || message.includes('too many requests') || message.includes('over_email_send_rate_limit')) {
-    return 'Terlalu banyak permintaan email. Tunggu beberapa menit lalu coba lagi.';
+  if (code === 'over_email_send_rate_limit' || message.includes('email rate limit') || message.includes('over_email_send_rate_limit')) {
+    return 'Batas pengiriman email konfirmasi layanan sudah tercapai. Coba lagi nanti atau hubungi pengelola SIPINJAM.';
+  }
+  if (code === 'over_request_rate_limit' || message.includes('too many requests')) {
+    return 'Terlalu banyak percobaan pendaftaran. Tunggu beberapa menit sebelum mencoba lagi.';
+  }
+  if (code === 'email_address_not_authorized' || message.includes('email address not authorized')) {
+    return 'Layanan email belum dapat mengirim konfirmasi ke alamat ini. Hubungi pengelola SIPINJAM.';
+  }
+  if (code === 'signup_disabled' || code === 'email_provider_disabled') {
+    return 'Pendaftaran akun sedang dinonaktifkan. Hubungi pengelola SIPINJAM.';
+  }
+  if (message.includes('error sending confirmation email')) {
+    return 'Email konfirmasi belum dapat dikirim. Coba lagi nanti atau hubungi pengelola SIPINJAM.';
   }
   if (message.includes('invalid redirect') || message.includes('redirect url')) {
     return 'Tautan konfirmasi belum diizinkan. Hubungi pengelola SIPINJAM.';
