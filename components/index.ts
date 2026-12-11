@@ -6,6 +6,7 @@ export { EmptyState } from './EmptyState';
 export { Header } from './Header';
 export { Input } from './Input';
 export { ItemCard } from './ItemCard';
+export { ItemImage } from './ItemImage';
 export { ModalBottomSheet } from './ModalBottomSheet';
 export { SearchBar } from './SearchBar';
 export { Skeleton, ItemCardSkeleton } from './Skeleton';

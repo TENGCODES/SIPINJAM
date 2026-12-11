@@ -83,6 +83,12 @@ Admin yang sudah tersedia dapat mengubah peran pengguna lain melalui **Profil �
 | Petugas | Dashboard, persetujuan/penolakan, serah terima, pengembalian, CRUD barang dan unggah foto, profil |
 | Admin | Semua akses petugas, pengaturan pengguna/peran dan CRUD kategori |
 
+## Gambar barang
+
+Seluruh 16 jenis barang katalog awal memiliki ilustrasi bawaan sesuai jenisnya. Ilustrasi ditampilkan pada beranda, katalog, detail barang, daftar kelola inventaris, dan editor barang. Gambar disertakan dalam aplikasi sehingga langsung tampil setelah pembaruan website, tanpa query SQL atau unggahan satu per satu.
+
+Admin/petugas dapat mengunggah foto asli lewat **Kelola barang → pilih barang → Pilih foto barang → Simpan perubahan**. Foto unggahan mendapat prioritas; ketika belum ada foto atau foto gagal dimuat, aplikasi menampilkan ilustrasi. Ilustrasi umum dipakai untuk barang baru yang belum memiliki foto. Ilustrasi menggambarkan jenis barang, bukan foto unit kampus atau model produk tertentu. Lihat `assets/inventory/README.md` untuk pemetaan aset.
+
 ## Alur peminjaman dan stok
 
 `menunggu → disetujui → dipinjam → dikembalikan`, atau `menunggu → ditolak`.

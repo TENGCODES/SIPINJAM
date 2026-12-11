@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -9,6 +8,7 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { Input } from './Input';
 import { ChoiceChips } from './ChoiceChips';
+import { ItemImage } from './ItemImage';
 import { ui } from '../constants/styles';
 import { colors } from '../constants/theme';
 import { client } from '../lib/api';
@@ -93,7 +93,7 @@ export function ItemEditor({ item, categories }: { item?: Item; categories: Cate
 
   const preview = photo?.uri || (!removePhoto && item?.image_url);
   return <Card padding="small"><View style={ui.stack}>
-    {preview && <Image source={{ uri: preview }} contentFit="cover" style={{ width: '100%', height: 220, borderRadius: 16 }} />}
+    <ItemImage code={item?.code ?? ''} imageUri={preview || null} name={item?.name ?? 'barang baru'} style={{ width: '100%', height: 220, borderRadius: 16 }} />
     <View style={ui.row}><Button disabled={busy} label="Pilih foto barang" icon="image-outline" onPress={() => void choosePhoto()} variant="secondary" />{preview && <Button disabled={busy} label="Hapus foto" variant="ghost" onPress={() => { setPhoto(null); setRemovePhoto(true); }} />}</View>
     <Text style={ui.small}>Foto JPG, PNG, atau WebP maksimal 5 MB.</Text>
     {(['code', 'name', 'location', 'description', 'total_stock', 'max_duration_days'] as const).map((name) => <Controller key={name} control={control} name={name} render={({ field }) => <Input label={{ code: 'Kode barang', name: 'Nama barang', location: 'Lokasi penyimpanan', description: 'Deskripsi', total_stock: 'Stok total', max_duration_days: 'Durasi maksimal (hari)' }[name]} error={errors[name]?.message} keyboardType={name === 'total_stock' || name === 'max_duration_days' ? 'number-pad' : 'default'} multiline={name === 'description'} onChangeText={field.onChange} onBlur={field.onBlur} value={field.value} />} />)}

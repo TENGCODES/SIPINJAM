@@ -1,11 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Header, StatusBadge, type StatusTone } from '../../../../components';
+import { Button, Card, Header, ItemImage, StatusBadge, type StatusTone } from '../../../../components';
 import { colors, layout, radius, shadows, spacing, typography } from '../../../../constants/theme';
 import { supabase } from '../../../../lib/supabase';
 
@@ -83,14 +82,7 @@ export default function InventoryDetailScreen() {
           ) : (
             <>
               <View style={styles.imageFrame}>
-                {item.image_url ? (
-                  <Image contentFit="cover" source={{ uri: item.image_url }} style={styles.image} transition={160} />
-                ) : (
-                  <View style={styles.imagePlaceholder}>
-                    <Ionicons color={colors.primary} name="cube-outline" size={76} />
-                    <Text style={styles.imagePlaceholderText}>{category ?? 'Inventaris kampus'}</Text>
-                  </View>
-                )}
+                <ItemImage code={item.code} imageUri={item.image_url} name={item.name} style={styles.image} />
               </View>
 
               <View style={styles.details}>
@@ -207,16 +199,6 @@ const styles = StyleSheet.create({
     height: 260,
     overflow: 'hidden',
     ...shadows.soft,
-  },
-  imagePlaceholder: {
-    alignItems: 'center',
-    flex: 1,
-    gap: spacing.md,
-    justifyContent: 'center',
-  },
-  imagePlaceholderText: {
-    ...typography.label,
-    color: colors.primary,
   },
   infoGrid: {
     flexDirection: 'row',

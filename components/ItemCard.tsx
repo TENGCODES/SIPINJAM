@@ -1,9 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing, typography } from '../constants/theme';
+import { ItemImage } from './ItemImage';
 import { StatusBadge, type StatusTone } from './StatusBadge';
 
 type ItemCardProps = {
@@ -15,12 +13,11 @@ type ItemCardProps = {
   condition?: 'baik' | 'cukup' | 'rusak';
   imageUri?: string;
   status?: { label: string; tone: StatusTone };
-  icon?: ComponentProps<typeof Ionicons>['name'];
   onPress?: () => void;
   onBorrowPress?: () => void;
 };
 
-export function ItemCard({ name, code, location, availableStock, totalStock, condition, imageUri, status, icon = 'cube-outline', onPress, onBorrowPress }: ItemCardProps) {
+export function ItemCard({ name, code, location, availableStock, totalStock, condition, imageUri, status, onPress, onBorrowPress }: ItemCardProps) {
   const availability = status ?? {
     label: condition === 'rusak' ? 'Dalam perbaikan' : availableStock > 0 ? `${availableStock}/${totalStock} tersedia` : 'Stok habis',
     tone: condition === 'rusak' ? 'rejected' as const : availableStock > 0 ? 'available' as const : 'borrowed' as const,
@@ -29,13 +26,7 @@ export function ItemCard({ name, code, location, availableStock, totalStock, con
   return (
     <View style={styles.container}>
       <Pressable onPress={onPress} style={({ pressed }) => [styles.imageFrame, pressed && styles.pressed]}>
-        {imageUri ? (
-          <Image contentFit="cover" source={{ uri: imageUri }} style={styles.image} transition={150} />
-        ) : (
-          <View style={styles.imagePlaceholder}>
-            <Ionicons color={colors.primary} name={icon} size={42} />
-          </View>
-        )}
+        <ItemImage code={code} imageUri={imageUri} name={name} style={styles.image} />
       </Pressable>
       <View style={styles.content}>
         <StatusBadge label={availability.label} tone={availability.tone} />
@@ -86,12 +77,6 @@ const styles = StyleSheet.create({
   imageFrame: {
     height: 164,
     overflow: 'hidden',
-  },
-  imagePlaceholder: {
-    alignItems: 'center',
-    backgroundColor: colors.pastel.sage,
-    flex: 1,
-    justifyContent: 'center',
   },
   meta: {
     ...typography.bodySmall,
