@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -147,6 +148,12 @@ export default function LoginScreen() {
                 )}
 
                 <Button disabled={!configured} fullWidth label="Masuk" loading={submitting} onPress={onSubmit} size="large" variant="accent" />
+                <View style={styles.signupRow}>
+                  <Text style={styles.mutedText}>Belum punya akun?</Text>
+                  <Pressable accessibilityRole="link" onPress={() => router.push('/(auth)/daftar')}>
+                    <Text style={styles.linkText}>Daftar sebagai mahasiswa</Text>
+                  </Pressable>
+                </View>
               </View>
             </View>
           </View>
@@ -325,6 +332,13 @@ const styles = StyleSheet.create({
   scrollContent: {
     alignItems: 'center',
     padding: spacing.md,
+  },
+  signupRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    justifyContent: 'center',
   },
   university: {
     ...typography.bodySmall,

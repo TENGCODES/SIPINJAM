@@ -15,6 +15,7 @@ USER_A = "10000000-0000-0000-0000-000000000001"
 USER_B = "10000000-0000-0000-0000-000000000002"
 STAFF = "10000000-0000-0000-0000-000000000003"
 ADMIN = "10000000-0000-0000-0000-000000000004"
+SIGNUP = "10000000-0000-0000-0000-000000000005"
 MISSING = "10000000-0000-0000-0000-000000000099"
 ITEM = "20000000-0000-0000-0000-000000000001"
 CATEGORY = "30000000-0000-0000-0000-000000000001"
@@ -64,7 +65,7 @@ def rpc(name, loan_id, user=STAFF, reason=None, expect_error=None):
 def run():
     subprocess.run(["docker", "run", "--rm", "-d", "--name", CONTAINER, "-e", "POSTGRES_HOST_AUTH_METHOD=trust", "postgres:16"], check=True, capture_output=True)
     for _ in range(100):
-        ready = subprocess.run(["docker", "exec", CONTAINER, "pg_isready", "-U", "postgres"], capture_output=True)
+        ready = subprocess.run(["docker", "exec", CONTAINER, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"], capture_output=True)
         if ready.returncode == 0:
             break
         time.sleep(0.1)
@@ -102,8 +103,10 @@ def run():
       values ('{ITEM}','TEST-01','Barang pengujian','{CATEGORY}','Gudang uji',3,3,10);
     """)
     check("auth trigger creates default student profile", sql(f"select role from public.profiles where id='{USER_A}';", USER_A), "mahasiswa")
+    sql(f"insert into auth.users (id,raw_user_meta_data) values ('{SIGNUP}','{{\"full_name\":\"Untrusted Signup\",\"nim_nip\":\"12345\",\"role\":\"admin\"}}');")
+    check("self-registration cannot set role through user metadata", sql(f"select role from public.profiles where id='{SIGNUP}';"), "mahasiswa")
     check("student sees only own profile", sql("select count(*) from public.profiles;", USER_A), "1")
-    check("staff sees all profiles", sql("select count(*) from public.profiles;", STAFF), "4")
+    check("staff sees all profiles", sql("select count(*) from public.profiles;", STAFF), "5")
     sql(f"update public.profiles set role='admin' where id='{USER_A}';", USER_A, "Hanya admin")
     check("student cannot elevate role")
     sql(f"update public.profiles set id='{MISSING}' where id='{USER_A}';", USER_A, "Identitas profil")

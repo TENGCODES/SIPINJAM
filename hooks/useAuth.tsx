@@ -4,6 +4,13 @@ import type { Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Profile } from '../types/auth';
 
+type EmailConfirmationInput = {
+  code?: string;
+  tokenHash?: string;
+  accessToken?: string;
+  refreshToken?: string;
+};
+
 type AuthContextValue = {
   session: Session | null;
   profile: Profile | null;
@@ -11,6 +18,8 @@ type AuthContextValue = {
   configured: boolean;
   profileError: string | null;
   signIn: (email: string, password: string) => Promise<Profile>;
+  signUp: (input: { fullName: string; nimNip: string; email: string; password: string; emailRedirectTo: string }) => Promise<{ confirmationRequired: boolean }>;
+  confirmEmail: (input: EmailConfirmationInput) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 };
@@ -121,6 +130,52 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return signedInProfile;
   }, [resolveSession]);
 
+  const signUp = useCallback(async ({ fullName, nimNip, email, password, emailRedirectTo }: {
+    fullName: string;
+    nimNip: string;
+    email: string;
+    password: string;
+    emailRedirectTo: string;
+  }) => {
+    if (!supabase) throw new Error('Supabase belum dikonfigurasi');
+
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        emailRedirectTo,
+        data: { full_name: fullName.trim(), nim_nip: nimNip.trim() },
+      },
+    });
+    if (error) throw error;
+
+    if (data.session) {
+      const signedUpProfile = await resolveSession(data.session);
+      if (!signedUpProfile) throw new Error('PROFILE_NOT_FOUND');
+      return { confirmationRequired: false };
+    }
+
+    return { confirmationRequired: true };
+  }, [resolveSession]);
+
+  const confirmEmail = useCallback(async ({ code, tokenHash, accessToken, refreshToken }: EmailConfirmationInput) => {
+    if (!supabase) throw new Error('Supabase belum dikonfigurasi');
+
+    const result = code
+      ? await supabase.auth.exchangeCodeForSession(code)
+      : tokenHash
+        ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'signup' })
+        : accessToken && refreshToken
+          ? await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+          : null;
+    if (!result) throw new Error('EMAIL_CONFIRMATION_LINK_INVALID');
+    if (result.error) throw result.error;
+    if (!result.data.session) throw new Error('EMAIL_CONFIRMATION_SESSION_MISSING');
+
+    const confirmedProfile = await resolveSession(result.data.session);
+    if (!confirmedProfile) throw new Error('PROFILE_NOT_FOUND');
+  }, [resolveSession]);
+
   const signOut = useCallback(async () => {
     if (!supabase) {
       await resolveSession(null);
@@ -144,9 +199,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     configured: isSupabaseConfigured,
     profileError,
     signIn,
+    signUp,
+    confirmEmail,
     signOut,
     refreshProfile,
-  }), [session, profile, loading, profileError, signIn, signOut, refreshProfile]);
+  }), [session, profile, loading, profileError, signIn, signUp, confirmEmail, signOut, refreshProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

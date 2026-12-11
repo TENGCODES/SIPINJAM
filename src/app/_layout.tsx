@@ -53,6 +53,7 @@ function RootNavigator() {
   return (
     <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerShown: false }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="konfirmasi" />
       <Stack.Protected guard={hasProfileError}>
         <Stack.Screen name="access-error" />
       </Stack.Protected>

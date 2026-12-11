@@ -5,7 +5,7 @@ Sistem peminjaman inventaris kampus untuk mahasiswa, dosen, petugas, dan admin U
 - Aplikasi web: **https://sipinjam-rho.vercel.app**
 - Repositori: **https://github.com/TENGCODES/SIPINJAM** (privat)
 
-Deployment web sudah tersedia. Untuk mengaktifkan alur pengajuan pada proyek Supabase yang sudah ada, terapkan migration tambahan pada bagian pembaruan di bawah dan buat akun Auth. Fungsi `get_item_availability` belum ditemukan pada hosted Supabase saat pemeriksaan terakhir, 11 Desember 2026.
+Deployment web sudah tersedia. Pendaftaran mandiri memerlukan izin pendaftaran Email dan URL callback `https://sipinjam-rho.vercel.app/konfirmasi` di Supabase Authentication. Pengajuan peminjaman juga memerlukan migration keamanan stok yang dijelaskan di bawah. Pengaturan hosted tersebut masih perlu diterapkan oleh pengelola Supabase.
 
 ## Mulai dalam sekitar 10 menit
 
@@ -39,14 +39,24 @@ Jika npm menampilkan `EALLOWSCRIPTS` akibat konfigurasi global `allow-scripts`, 
 
 Jika migration awal dan perlindungan peran sudah pernah berhasil dijalankan, cukup jalankan **isi** `supabase/migrations/20261211010000_harden_inventory_workflow.sql` di query baru. Migration ini menambahkan pemeriksaan kapasitas jadwal, pengamanan stok, pembatasan perubahan kategori ke admin, dan pemeriksaan akun tanpa profil pada RPC.
 
-Form pengajuan versi ini memerlukan fungsi `get_item_availability` dari migration tersebut. Migration lokal yang lulus pengujian belum otomatis terpasang pada Supabase hosted.
+Pendaftaran mandiri di halaman Daftar membuat pengguna `mahasiswa`. Isi nama, NIM, email aktif, dan kata sandi minimal 8 karakter; konfirmasi alamat email lewat tautan yang dikirim Supabase. Trigger membuat profil dari metadata nama/NIM; peran selalu dimulai dari `mahasiswa`, dan mahasiswa tidak dapat memilih atau menaikkan peran. Setelah alamat dikonfirmasi, sesi masuk dan halaman beranda terbuka otomatis. Pesan hasil pendaftaran tidak mengungkap apakah email tertentu sudah terdaftar.
+
+Untuk mengaktifkan pendaftaran dan tautan verifikasi email:
+
+1. Di **Supabase → Authentication → Providers → Email**, pastikan pendaftaran Email diizinkan dan **Confirm email** aktif. Setelah pendaftaran berhasil, pengguna harus membuka email dan menekan tautan sebelum dapat masuk.
+2. Di **Authentication → URL Configuration**, atur **Site URL** ke `https://sipinjam-rho.vercel.app`.
+3. Tambahkan `https://sipinjam-rho.vercel.app/konfirmasi` ke **Redirect URLs**. Untuk pengembangan, tambahkan `http://localhost:8081/konfirmasi` dan `http://localhost:8085/konfirmasi` bila digunakan. Jika menguji deployment preview, tambahkan URL `/konfirmasi` dari domain preview proyek tersebut secara spesifik.
+4. Template **Confirm signup** bawaan dengan tautan `{{ .ConfirmationURL }}` dapat dipakai. Aplikasi menerima token sesi pada fragmen URL dari alur bawaan Supabase, serta callback `code` atau `token_hash` untuk konfigurasi yang memakainya. Konfirmasi dari aplikasi native dibuka di website; setelah itu pengguna dapat masuk di aplikasi dengan email dan kata sandi yang sama.
+5. Terapkan migration keamanan stok di atas bila belum diterapkan. Form pengajuan juga memerlukan fungsi `get_item_availability` dari migration tersebut. Pendaftaran sendiri tidak memerlukan migration baru jika migration awal dan perlindungan peran sudah diterapkan.
 
 ## Akun dan peran
 
-1. Buka **Supabase Dashboard → Authentication → Users → Add user → Create new user**.
-2. Isi email dan kata sandi yang Anda tentukan sendiri. Aktifkan **Auto Confirm User** untuk akun demo.
-3. Profil dibuat otomatis di tabel `public.profiles`, dengan peran awal `mahasiswa`.
-4. Buat empat akun contoh berikut. Jalankan query ini di SQL Editor setelah akun tersedia; ganti email sesuai akun yang Anda buat:
+Untuk akun mahasiswa, buka https://sipinjam-rho.vercel.app/daftar. Isi nama lengkap, NIM, email aktif, dan kata sandi, lalu buka tautan konfirmasi yang dikirim Supabase. Profil dibuat otomatis di tabel `public.profiles`, dengan peran awal `mahasiswa`.
+
+Untuk menyediakan akun petugas/admin pertama atau akun demo:
+
+1. Buka **Supabase Dashboard → Authentication → Users → Add user → Create new user**. Aktifkan **Auto Confirm User** untuk akun demo yang tidak memakai email sungguhan.
+2. Buat akun yang diperlukan, lalu jalankan query berikut di SQL Editor setelah akun tersedia. Ganti email sesuai akun yang Anda buat. Alamat `.test` di bawah hanya contoh dan tidak memiliki inbox konfirmasi:
 
    ```sql
    update public.profiles p
@@ -63,9 +73,9 @@ Form pengajuan versi ini memerlukan fungsi `get_item_availability` dari migratio
    where p.id = u.id and u.email = v.email;
    ```
 
-5. Masuk ke aplikasi memakai email dan kata sandi tersebut. Peran dibaca dari profil; pengguna tidak dapat memilih peran saat login.
+3. Masuk ke aplikasi memakai email dan kata sandi yang dibuat. Peran dibaca dari profil; pengguna tidak dapat memilih peran saat login.
 
-Admin yang sudah tersedia dapat mengubah peran pengguna lain melalui **Profil → Kelola pengguna**. Pembuatan akun Auth dilakukan melalui dashboard Supabase. Admin tidak dapat menurunkan perannya sendiri.
+Admin yang sudah tersedia dapat mengubah peran pengguna lain melalui **Profil → Kelola pengguna**, termasuk menaikkan akun mahasiswa terdaftar menjadi dosen atau petugas. Admin tidak dapat menurunkan perannya sendiri.
 
 | Peran | Akses |
 | --- | --- |
@@ -103,7 +113,7 @@ npm run test:database     # Pengujian PostgreSQL lokal sementara melalui Docker
 
 Pengujian database membuat container `postgres:16` tanpa port terbuka ke host dan menghapusnya setelah selesai. Pengujian mencakup RLS, perlindungan peran, siklus stok, validasi tanggal, kapasitas per hari, dan transaksi bersamaan. Layanan Auth/Storage disimulasikan dengan skema minimal; pengujian ini tidak menggantikan verifikasi layanan Supabase hosted.
 
-Verifikasi pengembangan 11 Desember 2026: 39 pemeriksaan database lokal, 26 pemeriksaan Chromium dengan respons API simulasi untuk empat peran, TypeScript, lint, ekspor web/Android/iOS, dan 20 pemeriksaan Expo Doctor berhasil. Lebar browser yang dicoba: 360, 390, 430, dan 1440 piksel. Pemeriksaan browser mencakup kalender, pengajuan, refresh rute detail, pembatasan akses, logout, siklus petugas, serta unggah foto melalui API simulasi. Login ke Supabase hosted, unggah foto ke bucket hosted, dan uji pada perangkat Expo Go masih memerlukan verifikasi tersendiri.
+Verifikasi pengembangan 11 Desember 2026: 40 pemeriksaan database lokal, 32 pemeriksaan Chromium dengan respons API simulasi untuk pendaftaran dan empat peran, TypeScript, lint, ekspor web/Android/iOS, dan 20 pemeriksaan Expo Doctor berhasil. Lebar browser yang dicoba: 360, 390, 430, dan 1440 piksel. Pemeriksaan browser mencakup formulir daftar, konfirmasi email dan kedaluwarsa tautan simulasi, kalender, pengajuan, refresh rute detail, pembatasan akses, logout, siklus petugas, serta unggah foto melalui API simulasi. Email konfirmasi sungguhan hanya dapat diuji setelah URL callback diizinkan di Supabase.
 
 ## Deployment Vercel
 
@@ -111,7 +121,7 @@ Verifikasi pengembangan 11 Desember 2026: 39 pemeriksaan database lokal, 26 peme
 2. Pilih preset **Other**. `vercel.json` mengatur build `npx expo export -p web`, output `dist`, dan rewrite rute ke `/index.html` agar refresh halaman detail bekerja.
 3. Pasang kedua variabel `.env.local` melalui **Settings → Environment Variables** untuk **Production, Preview, dan Development**.
 4. Deploy atau redeploy setelah variabel disimpan. Nilai Expo dibaca saat build.
-5. Di **Supabase → Authentication → URL Configuration**, isi **Site URL** dengan domain produksi. Tambahkan URL produksi dan URL lokal (`http://localhost:8081/**`) ke **Redirect URLs**, serta domain preview yang benar-benar digunakan.
+5. Di **Supabase → Authentication → URL Configuration**, isi **Site URL** dengan domain produksi. Tambahkan URL `/konfirmasi` pada domain produksi dan alamat lokal/preview yang benar-benar digunakan ke **Redirect URLs**.
 6. Verifikasi login, refresh `/inventaris/ID` dan `/peminjaman/ID`, serta alur lengkap mahasiswa → petugas → mahasiswa.
 
 CLI yang sudah login juga dapat digunakan:
@@ -123,7 +133,7 @@ npx vercel env add EXPO_PUBLIC_SUPABASE_ANON_KEY --environment production,previe
 npx vercel --prod
 ```
 
-Untuk deployment yang tersedia, gunakan `https://sipinjam-rho.vercel.app` sebagai Site URL dan `https://sipinjam-rho.vercel.app/**` sebagai redirect produksi. Pengaturan URL tersebut masih perlu diterapkan oleh pengelola proyek Supabase. Domain produksi telah diperiksa: halaman login dimuat, tautan langsung menerima HTTP 200, dan pengunjung tanpa sesi diarahkan ke login.
+Untuk deployment yang tersedia, gunakan `https://sipinjam-rho.vercel.app` sebagai Site URL dan `https://sipinjam-rho.vercel.app/konfirmasi` sebagai redirect produksi. Pengaturan URL tersebut masih perlu diterapkan oleh pengelola proyek Supabase. Domain produksi telah diperiksa: halaman login dimuat, tautan langsung menerima HTTP 200, dan pengunjung tanpa sesi diarahkan ke login.
 
 ## Pemeriksaan penerimaan
 
